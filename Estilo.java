@@ -26,7 +26,6 @@ public class Estilo {
         return p;
     }
 
-    // Envuelve un panel con un margen de espacio vacio (sin usar setBorder)
     public static JPanel margen(JPanel contenido, int horizontal, int vertical) {
         JPanel p = panel(new BorderLayout());
         p.add(espacio(horizontal, 1), BorderLayout.WEST);
@@ -84,7 +83,6 @@ public class Estilo {
         return campo;
     }
 
-    // Area de texto no editable con ajuste de linea
     public static JTextArea area() {
         JTextArea area = new JTextArea();
         area.setEditable(false);
@@ -96,7 +94,6 @@ public class Estilo {
         return area;
     }
 
-    // Titulo y detalle de la seccion
     public static JPanel encabezado(String titulo, String detalle) {
         JPanel panel = panel(new GridLayout(2, 1, 0, 4));
         panel.add(etiqueta(titulo, TEXTO, TITULO));

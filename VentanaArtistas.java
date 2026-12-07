@@ -24,7 +24,6 @@ public class VentanaArtistas extends JPanel {
     private void createContents() {
         add(Estilo.encabezado("Artistas y álbumes", "Elige un artista para ver sus álbumes y canciones"), BorderLayout.NORTH);
 
-        // Centro: selector de artista y detalle en texto
         selector = new JComboBox<Artista>();
         botonVer = Estilo.boton("Ver artista");
         botonVer.addActionListener(new Listener());
@@ -37,7 +36,6 @@ public class VentanaArtistas extends JPanel {
         centro.add(detalle, BorderLayout.CENTER);
         add(Estilo.margen(centro, 20, 8), BorderLayout.CENTER);
 
-        // Abajo: formularios de nuevo artista y nuevo album
         JPanel sur = Estilo.panel(new GridLayout(3, 3, 8, 8));
         campoArtista = Estilo.campo(20);
         botonAgregarArtista = Estilo.boton("Agregar artista");
@@ -131,7 +129,7 @@ public class VentanaArtistas extends JPanel {
         }
         Artista elegido = (Artista) selector.getSelectedItem();
         Album album = new Album(titulo, numero);
-        // Las canciones del artista que aun no estan en un album pasan a este album nuevo
+
         int j = 0;
         while (j < biblioteca.getContenidos().size()) {
             Contenido c = biblioteca.getContenidos().get(j);

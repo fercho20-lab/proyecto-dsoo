@@ -13,7 +13,7 @@ public class VentanaPlaylists extends JPanel {
     private JButton botonCrear;
     private JButton botonAgregar;
     private JButton botonQuitar;
-    private Playlist enPantalla; // playlist cuyos combos estan cargados
+    private Playlist enPantalla;
 
     public VentanaPlaylists(Biblioteca biblioteca) {
         this.biblioteca = biblioteca;
@@ -25,7 +25,6 @@ public class VentanaPlaylists extends JPanel {
     private void createContents() {
         add(Estilo.encabezado("Playlists", "Tus listas personales, " + biblioteca.getUsuarioActual()), BorderLayout.NORTH);
 
-        // Centro: selector de playlist y su contenido
         selector = new JComboBox<Playlist>();
         botonVer = Estilo.boton("Ver playlist");
         botonVer.addActionListener(new Listener());
@@ -38,7 +37,6 @@ public class VentanaPlaylists extends JPanel {
         centro.add(detalle, BorderLayout.CENTER);
         add(Estilo.margen(centro, 20, 8), BorderLayout.CENTER);
 
-        // Abajo: crear, agregar y quitar
         JPanel sur = Estilo.panel(new GridLayout(3, 3, 8, 8));
         campoNueva = Estilo.campo(20);
         botonCrear = Estilo.boton("Crear playlist");
@@ -61,7 +59,6 @@ public class VentanaPlaylists extends JPanel {
         add(Estilo.margen(sur, 20, 10), BorderLayout.SOUTH);
     }
 
-    // Vuelve a llenar el selector y deja elegida la indicada (o la primera)
     private void cargarPlaylists(Playlist seleccionar) {
         selector.removeAllItems();
         Usuario usuario = biblioteca.getUsuarioActual();

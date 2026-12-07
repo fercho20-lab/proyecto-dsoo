@@ -85,7 +85,6 @@ public class VentanaAcceso extends JFrame {
         vistaRegistro = Estilo.margen(columna, 48, 30);
     }
 
-    // Cambia la vista visible dentro de la ventana
     private void mostrar(JPanel vista) {
         setContentPane(vista);
         validate();

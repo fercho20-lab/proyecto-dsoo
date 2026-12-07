@@ -7,30 +7,15 @@ import java.sql.Statement;
 import java.util.HashMap;
 import javax.swing.JOptionPane;
 
-// Acceso a la base de datos MySQL con JDBC (Tema 8).
-// Claves de las tablas: artista(nombre), album(artista, titulo), contenido(titulo),
-// usuario(nombre), playlist(usuario, nombre).
 public class BaseDatos {
-    public static final String NOMBRE = "biblioteca_musical";
-    private static final String SERVIDOR = "jdbc:mysql://localhost:3306/";
-    private static final String OPCIONES = "?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8";
-    private String usuario;
-    private String clave;
+    public static final String ARCHIVO = "sonorix.db";
     private Connection conexion;
 
-    public BaseDatos(String usuario, String clave) {
-        this.usuario = usuario;
-        this.clave = clave;
-    }
-
-    // Se conecta al servidor, crea la base de datos y las tablas si todavia no existen
     public void conectar() throws SQLException {
-        Connection inicial = DriverManager.getConnection(SERVIDOR + OPCIONES, usuario, clave);
-        Statement st = inicial.createStatement();
-        st.executeUpdate("CREATE DATABASE IF NOT EXISTS " + NOMBRE + " CHARACTER SET utf8mb4");
+        conexion = DriverManager.getConnection("jdbc:sqlite:" + ARCHIVO);
+        Statement st = conexion.createStatement();
+        st.execute("PRAGMA foreign_keys = ON");
         st.close();
-        inicial.close();
-        conexion = DriverManager.getConnection(SERVIDOR + NOMBRE + OPCIONES, usuario, clave);
         crearTablas();
     }
 
@@ -47,12 +32,12 @@ public class BaseDatos {
                 + "titulo VARCHAR(100) NOT NULL PRIMARY KEY, tipo VARCHAR(10) NOT NULL, "
                 + "duracion INT NOT NULL, reproducciones INT NOT NULL DEFAULT 0, "
                 + "genero VARCHAR(10), artista VARCHAR(80), album VARCHAR(100), "
-                + "anfitrion VARCHAR(80), episodio INT, "
+                + "anfitrion VARCHAR(80), episodio INT, creador VARCHAR(60), "
                 + "CHECK (tipo IN ('Cancion', 'Podcast')), CHECK (duracion > 0), "
                 + "FOREIGN KEY (artista) REFERENCES artista (nombre), "
                 + "FOREIGN KEY (artista, album) REFERENCES album (artista, titulo))",
             "CREATE TABLE IF NOT EXISTS usuario ("
-                + "nombre VARCHAR(60) NOT NULL PRIMARY KEY)",
+                + "nombre VARCHAR(60) NOT NULL PRIMARY KEY, contrasena VARCHAR(60) NOT NULL DEFAULT '')",
             "CREATE TABLE IF NOT EXISTS playlist ("
                 + "usuario VARCHAR(60) NOT NULL, nombre VARCHAR(80) NOT NULL, "
                 + "PRIMARY KEY (usuario, nombre), "
@@ -82,7 +67,7 @@ public class BaseDatos {
         try {
             conexion.close();
         } catch (SQLException e) {
-            // ya estaba cerrada
+
         }
     }
 
@@ -96,7 +81,6 @@ public class BaseDatos {
         return total == 0;
     }
 
-    // Leer todo hacia la Biblioteca
     public void cargar(Biblioteca biblioteca) throws SQLException {
         Statement st = conexion.createStatement();
         HashMap<String, Artista> artistas = new HashMap<String, Artista>();
@@ -120,7 +104,7 @@ public class BaseDatos {
         }
         rs.close();
 
-        rs = st.executeQuery("SELECT titulo, tipo, duracion, reproducciones, genero, artista, album, anfitrion, episodio "
+        rs = st.executeQuery("SELECT titulo, tipo, duracion, reproducciones, genero, artista, album, anfitrion, episodio, creador "
                 + "FROM contenido ORDER BY titulo");
         while (rs.next()) {
             Contenido c;
@@ -136,14 +120,17 @@ public class BaseDatos {
                         rs.getString("anfitrion"), rs.getInt("episodio"));
             }
             c.setReproducciones(rs.getInt("reproducciones"));
+            if (rs.getString("creador") != null) {
+                c.setCreador(rs.getString("creador"));
+            }
             contenidos.put(c.getTitulo(), c);
             biblioteca.agregarContenido(c);
         }
         rs.close();
 
-        rs = st.executeQuery("SELECT nombre FROM usuario ORDER BY nombre");
+        rs = st.executeQuery("SELECT nombre, contrasena FROM usuario ORDER BY nombre");
         while (rs.next()) {
-            Usuario u = new Usuario(rs.getString("nombre"));
+            Usuario u = new Usuario(rs.getString("nombre"), rs.getString("contrasena"));
             usuarios.put(u.getNombre(), u);
             biblioteca.agregarUsuario(u);
         }
@@ -171,7 +158,6 @@ public class BaseDatos {
         st.close();
     }
 
-    // Guarda todo lo que hay en la Biblioteca (se usa la primera vez, con los datos de ejemplo)
     public void guardarTodo(Biblioteca biblioteca) throws SQLException {
         int i = 0;
         while (i < biblioteca.getArtistas().size()) {
@@ -224,8 +210,6 @@ public class BaseDatos {
         }
     }
 
-    // ---------- Escrituras sueltas ----------
-
     public void guardarArtista(Artista artista) throws SQLException {
         PreparedStatement ps = conexion.prepareStatement("INSERT INTO artista (nombre) VALUES (?)");
         ps.setString(1, artista.getNombre());
@@ -242,7 +226,6 @@ public class BaseDatos {
         ps.close();
     }
 
-    // Marca en cada cancion del album a que album pertenece
     public void asignarAlbum(Artista artista, Album album) throws SQLException {
         PreparedStatement ps = conexion.prepareStatement("UPDATE contenido SET album = ? WHERE titulo = ? AND artista = ?");
         int i = 0;
@@ -258,7 +241,7 @@ public class BaseDatos {
 
     public void guardarContenido(Contenido c) throws SQLException {
         PreparedStatement ps = conexion.prepareStatement("INSERT INTO contenido "
-                + "(titulo, tipo, duracion, reproducciones, genero, artista, anfitrion, episodio) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                + "(titulo, tipo, duracion, reproducciones, genero, artista, anfitrion, episodio, creador) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
         ps.setString(1, c.getTitulo());
         ps.setString(2, c.getTipo());
         ps.setInt(3, c.getDuracionSegundos());
@@ -276,8 +259,20 @@ public class BaseDatos {
             ps.setString(7, podcast.getAnfitrion());
             ps.setInt(8, podcast.getEpisodio());
         }
+        ps.setString(9, c.getCreador());
         ps.executeUpdate();
         ps.close();
+        if (c instanceof Cancion) {
+            Cancion cancion = (Cancion) c;
+            int i = 0;
+            while (i < cancion.getArtista().getAlbumes().size()) {
+                Album album = cancion.getArtista().getAlbumes().get(i);
+                if (album.getCanciones().contains(cancion)) {
+                    asignarAlbum(cancion.getArtista(), album);
+                }
+                i = i + 1;
+            }
+        }
     }
 
     public void eliminarContenido(Contenido c) throws SQLException {
@@ -296,8 +291,9 @@ public class BaseDatos {
     }
 
     public void guardarUsuario(Usuario u) throws SQLException {
-        PreparedStatement ps = conexion.prepareStatement("INSERT INTO usuario (nombre) VALUES (?)");
+        PreparedStatement ps = conexion.prepareStatement("INSERT INTO usuario (nombre, contrasena) VALUES (?, ?)");
         ps.setString(1, u.getNombre());
+        ps.setString(2, u.getContrasena());
         ps.executeUpdate();
         ps.close();
     }
@@ -329,7 +325,7 @@ public class BaseDatos {
         consulta.setString(2, p.getNombre());
         ResultSet rs = consulta.executeQuery();
         rs.next();
-        // Si no hay filas, getInt devuelve 0 (MAX es NULL), asi que la primera posicion es 1
+
         int posicion = rs.getInt(1) + 1;
         rs.close();
         consulta.close();
@@ -352,7 +348,6 @@ public class BaseDatos {
         ps.close();
     }
 
-    // Muestra el error de la base de datos sin cerrar el programa
     public static void error(SQLException e) {
         JOptionPane.showMessageDialog(null, "Error en la base de datos:\\n" + e.getMessage());
     }

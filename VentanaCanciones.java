@@ -34,7 +34,7 @@ public class VentanaCanciones extends JPanel {
     }
 
     private void createContents() {
-        // Arriba: titulo y buscador
+
         JPanel norte = Estilo.panel(new BorderLayout());
         norte.add(Estilo.encabezado("Canciones y Podcasts", "Consulta el catálogo y administra sus canciones y podcasts"), BorderLayout.NORTH);
         JPanel busqueda = Estilo.panel(new FlowLayout(FlowLayout.LEFT, 8, 4));
@@ -50,7 +50,6 @@ public class VentanaCanciones extends JPanel {
         norte.add(Estilo.margen(busqueda, 20, 0), BorderLayout.SOUTH);
         add(norte, BorderLayout.NORTH);
 
-        // Centro: lista de contenido y detalle del elemento elegido
         listaVisual = new JList<Contenido>();
         listaVisual.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         listaVisual.setBackground(Estilo.TARJETA);
@@ -62,7 +61,6 @@ public class VentanaCanciones extends JPanel {
         centro.add(detalle);
         add(Estilo.margen(centro, 20, 8), BorderLayout.CENTER);
 
-        // Abajo: formulario de registro y botones de accion
         JPanel formulario = Estilo.panel(new GridLayout(5, 4, 8, 8));
         comboTipo = new JComboBox<String>(new String[] {"Cancion", "Podcast"});
         campoTitulo = Estilo.campo(15);
@@ -122,7 +120,6 @@ public class VentanaCanciones extends JPanel {
         add(Estilo.margen(sur, 20, 10), BorderLayout.SOUTH);
     }
 
-    // Llena la lista visual con los contenidos recibidos
     private void actualizar(ArrayList<Contenido> lista) {
         mostrados = lista;
         Contenido[] datos = new Contenido[lista.size()];
@@ -134,7 +131,6 @@ public class VentanaCanciones extends JPanel {
         listaVisual.setListData(datos);
     }
 
-    // Vuelve a llenar la lista y deja seleccionada la fila indicada
     private void refrescar(int fila) {
         actualizar(mostrados);
         listaVisual.setSelectedIndex(fila);

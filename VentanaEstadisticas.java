@@ -11,7 +11,6 @@ public class VentanaEstadisticas extends JPanel {
         createContents();
     }
 
-    // Una tarjeta con un numero grande y una descripcion
     private JPanel tarjeta(String numero, String descripcion) {
         JPanel panel = Estilo.panel(new GridLayout(2, 1), Estilo.TARJETA);
         JLabel n = Estilo.etiqueta(numero, Estilo.ACENTO, Estilo.NUMERO);

@@ -6,7 +6,7 @@ public class Biblioteca {
     private ArrayList<Artista> artistas;
     private ArrayList<Usuario> usuarios;
     private Usuario usuarioActual;
-    private BaseDatos baseDatos; // null = se trabaja solo en memoria
+    private BaseDatos baseDatos;
 
     public Biblioteca() {
         contenidos = new ArrayList<Contenido>();
@@ -45,7 +45,6 @@ public class Biblioteca {
         }
     }
 
-    // El album ya debe traer sus canciones
     public void agregarAlbum(Artista artista, Album album) {
         artista.agregarAlbum(album);
         if (baseDatos != null) {
@@ -118,6 +117,13 @@ public class Biblioteca {
         usuarios.add(usuario);
         if (usuarioActual == null) {
             usuarioActual = usuario;
+        }
+        if (baseDatos != null) {
+            try {
+                baseDatos.guardarUsuario(usuario);
+            } catch (SQLException e) {
+                BaseDatos.error(e);
+            }
         }
     }
 
@@ -255,7 +261,6 @@ public class Biblioteca {
         return playlist != null && contenido != null && !playlist.getContenidos().contains(contenido);
     }
 
-    // Elimina el contenido de la biblioteca y de todo lugar donde estuviera (playlists, favoritos, albumes)
     public void eliminarContenido(Contenido contenido) {
         if (baseDatos != null) {
             try {
