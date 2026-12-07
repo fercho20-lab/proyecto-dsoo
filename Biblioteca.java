@@ -154,13 +154,13 @@ public class Biblioteca {
         return resultado;
     }
 
-    public ArrayList<Cancion> filtrarPorGenero(Genero genero) {
+    public ArrayList<Cancion> filtrarPorGenero(String genero) {
         ArrayList<Cancion> resultado = new ArrayList<Cancion>();
         int i = 0;
         while (i < contenidos.size()) {
             if (contenidos.get(i) instanceof Cancion) {
                 Cancion cancion = (Cancion) contenidos.get(i);
-                if (cancion.getGenero() == genero) {
+                if (cancion.getGenero().equals(genero)) {
                     resultado.add(cancion);
                 }
             }

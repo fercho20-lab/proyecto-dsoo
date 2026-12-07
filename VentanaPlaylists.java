@@ -1,23 +1,19 @@
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.event.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.*;
-import java.util.ArrayList;
 
 public class VentanaPlaylists extends JPanel {
-    private static final int WIDTH = 760;
-    private static final int HEIGHT = 500;
     private Biblioteca biblioteca;
-    private JList<Playlist> listaPlaylists;
-    private DefaultListModel<Playlist> modeloLista;
-    private JTable tabla;
-    private DefaultTableModel modeloTabla;
-    private JLabel etiquetaResumen;
+    private JComboBox<Playlist> selector;
+    private JTextArea detalle;
+    private JTextField campoNueva;
+    private JComboBox<Contenido> comboAgregar;
+    private JComboBox<Contenido> comboQuitar;
+    private JButton botonVer;
     private JButton botonCrear;
     private JButton botonAgregar;
     private JButton botonQuitar;
+    private Playlist enPantalla; // playlist cuyos combos estan cargados
 
     public VentanaPlaylists(Biblioteca biblioteca) {
         this.biblioteca = biblioteca;
@@ -29,101 +25,97 @@ public class VentanaPlaylists extends JPanel {
     private void createContents() {
         add(Estilo.encabezado("Playlists", "Tus listas personales, " + biblioteca.getUsuarioActual()), BorderLayout.NORTH);
 
-        // Izquierda: las playlists del usuario
-        modeloLista = new DefaultListModel<Playlist>();
-        listaPlaylists = new JList<Playlist>(modeloLista);
-        listaPlaylists.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        listaPlaylists.setFixedCellHeight(34);
-        listaPlaylists.setBorder(new EmptyBorder(4, 8, 4, 8));
-        listaPlaylists.addListSelectionListener(new Listener());
-        JScrollPane izquierda = Estilo.scroll(listaPlaylists);
-        izquierda.setPreferredSize(new Dimension(220, 100));
+        // Centro: selector de playlist y su contenido
+        selector = new JComboBox<Playlist>();
+        botonVer = Estilo.boton("Ver playlist");
+        botonVer.addActionListener(new Listener());
+        JPanel fila = Estilo.panel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        fila.add(selector);
+        fila.add(botonVer);
+        detalle = Estilo.area();
+        JPanel centro = Estilo.panel(new BorderLayout(0, 12));
+        centro.add(fila, BorderLayout.NORTH);
+        centro.add(detalle, BorderLayout.CENTER);
+        add(Estilo.margen(centro, 20, 8), BorderLayout.CENTER);
 
-        // Derecha: contenido de la playlist elegida
-        String[] columnas = {"Titulo", "Tipo", "Duracion"};
-        modeloTabla = new DefaultTableModel(columnas, 0) {
-            public boolean isCellEditable(int fila, int columna) {
-                return false;
-            }
-        };
-        tabla = new JTable(modeloTabla);
-        Estilo.tabla(tabla);
-        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabla.getColumnModel().getColumn(0).setPreferredWidth(240);
-        tabla.getColumnModel().getColumn(2).setCellRenderer(Estilo.centrado());
-        etiquetaResumen = Estilo.etiqueta(" ", Estilo.TEXTO_SUAVE, Estilo.SUBTITULO);
-        etiquetaResumen.setBorder(new EmptyBorder(8, 2, 0, 0));
-        JPanel derecha = new JPanel(new BorderLayout());
-        derecha.setBackground(Estilo.FONDO);
-        derecha.add(Estilo.scroll(tabla), BorderLayout.CENTER);
-        derecha.add(etiquetaResumen, BorderLayout.SOUTH);
-
-        JPanel centro = new JPanel(new BorderLayout(14, 0));
-        centro.setBackground(Estilo.FONDO);
-        centro.setBorder(new EmptyBorder(0, 20, 0, 20));
-        centro.add(izquierda, BorderLayout.WEST);
-        centro.add(derecha, BorderLayout.CENTER);
-        add(centro, BorderLayout.CENTER);
-
-        JPanel sur = Estilo.barraBotones();
+        // Abajo: crear, agregar y quitar
+        JPanel sur = Estilo.panel(new GridLayout(3, 3, 8, 8));
+        campoNueva = Estilo.campo(20);
         botonCrear = Estilo.boton("Crear playlist");
-        botonAgregar = Estilo.botonGris("Agregar canción o podcast");
-        botonQuitar = Estilo.botonPeligro("Quitar contenido");
+        comboAgregar = new JComboBox<Contenido>();
+        botonAgregar = Estilo.botonGris("Agregar");
+        comboQuitar = new JComboBox<Contenido>();
+        botonQuitar = Estilo.botonPeligro("Quitar");
         botonCrear.addActionListener(new Listener());
         botonAgregar.addActionListener(new Listener());
         botonQuitar.addActionListener(new Listener());
+        sur.add(Estilo.etiqueta("Nueva playlist:"));
+        sur.add(campoNueva);
         sur.add(botonCrear);
+        sur.add(Estilo.etiqueta("Agregar a la playlist elegida:"));
+        sur.add(comboAgregar);
         sur.add(botonAgregar);
+        sur.add(Estilo.etiqueta("Quitar de la playlist elegida:"));
+        sur.add(comboQuitar);
         sur.add(botonQuitar);
-        add(sur, BorderLayout.SOUTH);
+        add(Estilo.margen(sur, 20, 10), BorderLayout.SOUTH);
     }
 
-    // Vuelve a llenar la lista de playlists y deja seleccionada la indicada (o la primera)
+    // Vuelve a llenar el selector y deja elegida la indicada (o la primera)
     private void cargarPlaylists(Playlist seleccionar) {
-        modeloLista.clear();
+        selector.removeAllItems();
         Usuario usuario = biblioteca.getUsuarioActual();
         int i = 0;
         while (i < usuario.getPlaylists().size()) {
-            modeloLista.addElement(usuario.getPlaylists().get(i));
+            selector.addItem(usuario.getPlaylists().get(i));
             i = i + 1;
         }
         if (seleccionar != null) {
-            listaPlaylists.setSelectedValue(seleccionar, true);
-        } else if (modeloLista.size() > 0) {
-            listaPlaylists.setSelectedIndex(0);
+            selector.setSelectedItem(seleccionar);
+        } else if (selector.getItemCount() > 0) {
+            selector.setSelectedIndex(0);
         }
-        mostrarContenido();
+        mostrarPlaylist();
     }
 
-    private void mostrarContenido() {
-        modeloTabla.setRowCount(0);
-        Playlist playlist = listaPlaylists.getSelectedValue();
-        if (playlist == null) {
-            etiquetaResumen.setText("El usuario no tiene playlists");
+    private void mostrarPlaylist() {
+        enPantalla = (Playlist) selector.getSelectedItem();
+        comboAgregar.removeAllItems();
+        comboQuitar.removeAllItems();
+        if (enPantalla == null) {
+            detalle.setText("El usuario no tiene playlists. Crea una nueva abajo.");
             return;
         }
         int i = 0;
-        while (i < playlist.getContenidos().size()) {
-            Contenido c = playlist.getContenidos().get(i);
-            Object[] fila = {c.getTitulo(), c.getTipo(), c.getDuracionTexto()};
-            modeloTabla.addRow(fila);
+        while (i < biblioteca.getContenidos().size()) {
+            Contenido c = biblioteca.getContenidos().get(i);
+            if (biblioteca.puedeAgregarAPlaylist(enPantalla, c)) {
+                comboAgregar.addItem(c);
+            }
             i = i + 1;
         }
-        int total = playlist.getDuracionTotal();
-        int segundos = total % 60;
-        String texto = (total / 60) + ":" + segundos;
-        if (segundos < 10) {
-            texto = (total / 60) + ":0" + segundos;
+        String texto = "";
+        i = 0;
+        while (i < enPantalla.getContenidos().size()) {
+            Contenido c = enPantalla.getContenidos().get(i);
+            comboQuitar.addItem(c);
+            texto = texto + c.getTitulo() + " (" + c.getTipo() + ", " + c.getDuracionTexto() + ")\n";
+            i = i + 1;
         }
-        etiquetaResumen.setText(playlist.getContenidos().size() + " elementos - duracion total " + texto);
+        if (enPantalla.getContenidos().size() == 0) {
+            texto = "Esta playlist está vacía\n";
+        }
+        int total = enPantalla.getDuracionTotal();
+        int segundos = total % 60;
+        String tiempo = (total / 60) + ":" + segundos;
+        if (segundos < 10) {
+            tiempo = (total / 60) + ":0" + segundos;
+        }
+        detalle.setText(texto + "\n" + enPantalla.getContenidos().size() + " elementos - duración total " + tiempo);
     }
 
     private void crearPlaylist() {
-        String nombre = JOptionPane.showInputDialog(this, "Nombre de la nueva playlist:");
-        if (nombre == null) {
-            return;
-        }
-        nombre = nombre.trim();
+        String nombre = campoNueva.getText().trim();
         if (nombre.length() == 0) {
             Aviso.mensaje(this, "Escribe un nombre");
             return;
@@ -138,66 +130,54 @@ public class VentanaPlaylists extends JPanel {
             i = i + 1;
         }
         Playlist nueva = biblioteca.crearPlaylist(nombre);
+        campoNueva.setText("");
         cargarPlaylists(nueva);
     }
 
     private void agregarContenido() {
-        Playlist playlist = listaPlaylists.getSelectedValue();
+        Playlist playlist = (Playlist) selector.getSelectedItem();
         if (playlist == null) {
             Aviso.mensaje(this, "Primero crea una playlist");
             return;
         }
-        ArrayList<Contenido> disponibles = new ArrayList<Contenido>();
-        int i = 0;
-        while (i < biblioteca.getContenidos().size()) {
-            if (biblioteca.puedeAgregarAPlaylist(playlist, biblioteca.getContenidos().get(i))) {
-                disponibles.add(biblioteca.getContenidos().get(i));
-            }
-            i = i + 1;
-        }
-        if (disponibles.size() == 0) {
-            Aviso.mensaje(this, "No hay mas contenido para agregar");
+        if (playlist != enPantalla) {
+            Aviso.mensaje(this, "Pulsa primero \"Ver playlist\" con la playlist elegida");
             return;
         }
-        Object elegido = JOptionPane.showInputDialog(this, "Contenido a agregar:", "Agregar a " + playlist.getNombre(), JOptionPane.PLAIN_MESSAGE, null, disponibles.toArray(), disponibles.get(0));
-        if (elegido != null) {
-            biblioteca.agregarAPlaylist(playlist, (Contenido) elegido);
-            cargarPlaylists(playlist);
+        Contenido c = (Contenido) comboAgregar.getSelectedItem();
+        if (c == null) {
+            Aviso.mensaje(this, "No hay más contenido para agregar");
+            return;
         }
+        biblioteca.agregarAPlaylist(playlist, c);
+        cargarPlaylists(playlist);
     }
 
     private void quitarContenido() {
-        Playlist playlist = listaPlaylists.getSelectedValue();
-        if (playlist == null || playlist.getContenidos().size() == 0) {
+        Playlist playlist = (Playlist) selector.getSelectedItem();
+        if (playlist == null || playlist != enPantalla) {
+            Aviso.mensaje(this, "Pulsa primero \"Ver playlist\" con la playlist elegida");
+            return;
+        }
+        Contenido c = (Contenido) comboQuitar.getSelectedItem();
+        if (c == null) {
             Aviso.mensaje(this, "La playlist no tiene contenido");
             return;
         }
-        Object elegido = null;
-        if (tabla.getSelectedRow() >= 0) {
-            elegido = playlist.getContenidos().get(tabla.getSelectedRow());
-        } else {
-            elegido = JOptionPane.showInputDialog(this, "Contenido a quitar:", "Quitar de " + playlist.getNombre(), JOptionPane.PLAIN_MESSAGE, null, playlist.getContenidos().toArray(), playlist.getContenidos().get(0));
-        }
-        if (elegido != null) {
-            biblioteca.quitarDePlaylist(playlist, (Contenido) elegido);
-            cargarPlaylists(playlist);
-        }
+        biblioteca.quitarDePlaylist(playlist, c);
+        cargarPlaylists(playlist);
     }
 
-    private class Listener implements ActionListener, ListSelectionListener {
+    private class Listener implements ActionListener {
         public void actionPerformed(ActionEvent e) {
-            if (e.getSource() == botonCrear) {
+            if (e.getSource() == botonVer) {
+                mostrarPlaylist();
+            } else if (e.getSource() == botonCrear) {
                 crearPlaylist();
             } else if (e.getSource() == botonAgregar) {
                 agregarContenido();
             } else if (e.getSource() == botonQuitar) {
                 quitarContenido();
-            }
-        }
-
-        public void valueChanged(ListSelectionEvent e) {
-            if (!e.getValueIsAdjusting()) {
-                mostrarContenido();
             }
         }
     }

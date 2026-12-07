@@ -96,8 +96,7 @@ public class BaseDatos {
         return total == 0;
     }
 
-    // ---------- Leer todo hacia la Biblioteca ----------
-
+    // Leer todo hacia la Biblioteca
     public void cargar(Biblioteca biblioteca) throws SQLException {
         Statement st = conexion.createStatement();
         HashMap<String, Artista> artistas = new HashMap<String, Artista>();
@@ -127,8 +126,7 @@ public class BaseDatos {
             Contenido c;
             if (rs.getString("tipo").equals("Cancion")) {
                 Artista a = artistas.get(rs.getString("artista"));
-                Cancion cancion = new Cancion(rs.getString("titulo"), rs.getInt("duracion"),
-                        Genero.valueOf(rs.getString("genero")), a);
+                Cancion cancion = new Cancion(rs.getString("titulo"), rs.getInt("duracion"), rs.getString("genero"), a);
                 if (rs.getString("album") != null) {
                     albumes.get(rs.getString("artista") + "|" + rs.getString("album")).agregarCancion(cancion);
                 }
@@ -267,7 +265,7 @@ public class BaseDatos {
         ps.setInt(4, c.getReproducciones());
         if (c instanceof Cancion) {
             Cancion cancion = (Cancion) c;
-            ps.setString(5, cancion.getGenero().toString());
+            ps.setString(5, cancion.getGenero());
             ps.setString(6, cancion.getArtista().getNombre());
             ps.setNull(7, java.sql.Types.VARCHAR);
             ps.setNull(8, java.sql.Types.INTEGER);
@@ -326,13 +324,13 @@ public class BaseDatos {
     }
 
     public void agregarAPlaylist(Usuario u, Playlist p, Contenido c) throws SQLException {
-        PreparedStatement consulta = conexion.prepareStatement("SELECT COALESCE(MAX(posicion), 0) + 1 FROM playlist_contenido "
-                + "WHERE usuario = ? AND playlist = ?");
+        PreparedStatement consulta = conexion.prepareStatement("SELECT MAX(posicion) FROM playlist_contenido " + "WHERE usuario = ? AND playlist = ?");
         consulta.setString(1, u.getNombre());
         consulta.setString(2, p.getNombre());
         ResultSet rs = consulta.executeQuery();
         rs.next();
-        int posicion = rs.getInt(1);
+        // Si no hay filas, getInt devuelve 0 (MAX es NULL), asi que la primera posicion es 1
+        int posicion = rs.getInt(1) + 1;
         rs.close();
         consulta.close();
         PreparedStatement ps = conexion.prepareStatement("INSERT INTO playlist_contenido (usuario, playlist, contenido, posicion) "
@@ -356,6 +354,6 @@ public class BaseDatos {
 
     // Muestra el error de la base de datos sin cerrar el programa
     public static void error(SQLException e) {
-        JOptionPane.showMessageDialog(null, "Error en la base de datos:\n" + e.getMessage(), "Base de datos", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(null, "Error en la base de datos:\\n" + e.getMessage());
     }
 }
