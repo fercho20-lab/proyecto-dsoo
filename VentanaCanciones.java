@@ -20,6 +20,7 @@ public class VentanaCanciones extends JPanel {
     private JTextField campoDuracion;
     private JComboBox<String> comboGenero;
     private JComboBox<Artista> comboArtista;
+    private JComboBox<Album> comboAlbum;
     private JTextField campoAnfitrion;
     private JTextField campoEpisodio;
     private JButton botonGuardar;
@@ -62,7 +63,7 @@ public class VentanaCanciones extends JPanel {
         add(Estilo.margen(centro, 20, 8), BorderLayout.CENTER);
 
         // Abajo: formulario de registro y botones de accion
-        JPanel formulario = Estilo.panel(new GridLayout(4, 4, 8, 8));
+        JPanel formulario = Estilo.panel(new GridLayout(5, 4, 8, 8));
         comboTipo = new JComboBox<String>(new String[] {"Cancion", "Podcast"});
         campoTitulo = Estilo.campo(15);
         campoDuracion = Estilo.campo(15);
@@ -73,6 +74,9 @@ public class VentanaCanciones extends JPanel {
             comboArtista.addItem(biblioteca.getArtistas().get(i));
             i = i + 1;
         }
+        comboAlbum = new JComboBox<Album>();
+        actualizarAlbumes();
+        comboArtista.addActionListener(new Listener());
         campoAnfitrion = Estilo.campo(15);
         campoEpisodio = Estilo.campo(15);
         botonGuardar = Estilo.boton("Guardar en catálogo");
@@ -87,6 +91,8 @@ public class VentanaCanciones extends JPanel {
         formulario.add(comboGenero);
         formulario.add(Estilo.etiqueta("Artista (canción):"));
         formulario.add(comboArtista);
+        formulario.add(Estilo.etiqueta("Álbum (canción):"));
+        formulario.add(comboAlbum);
         formulario.add(Estilo.etiqueta("Anfitrión (podcast):"));
         formulario.add(campoAnfitrion);
         formulario.add(Estilo.etiqueta("Episodio (podcast):"));
@@ -159,6 +165,18 @@ public class VentanaCanciones extends JPanel {
                 + "\nFavorito: " + favorito);
     }
 
+    private void actualizarAlbumes() {
+        comboAlbum.removeAllItems();
+        Artista artista = (Artista) comboArtista.getSelectedItem();
+        if (artista != null) {
+            int i = 0;
+            while (i < artista.getAlbumes().size()) {
+                comboAlbum.addItem(artista.getAlbumes().get(i));
+                i = i + 1;
+            }
+        }
+    }
+
     private void guardarContenido() {
         String nombre = campoTitulo.getText().trim();
         if (nombre.length() == 0) {
@@ -184,8 +202,17 @@ public class VentanaCanciones extends JPanel {
                 Aviso.mensaje(this, "Primero agrega un artista desde la sección Artistas y álbumes.");
                 return;
             }
-            biblioteca.agregarContenido(new Cancion(nombre, segundos,
-                    (String) comboGenero.getSelectedItem(), (Artista) comboArtista.getSelectedItem()));
+            Artista artista = (Artista) comboArtista.getSelectedItem();
+            Album album = (Album) comboAlbum.getSelectedItem();
+            if (album == null) {
+                Aviso.mensaje(this, "Primero agrega un álbum para el artista elegido desde Artistas y álbumes.");
+                return;
+            }
+            Cancion cancion = new Cancion(nombre, segundos,
+                    (String) comboGenero.getSelectedItem(), artista);
+            cancion.setCreador(biblioteca.getUsuarioActual().getNombre());
+            album.agregarCancion(cancion);
+            biblioteca.agregarContenido(cancion);
         } else {
             String textoEpisodio = campoEpisodio.getText().trim();
             if (!Validar.esEntero(textoEpisodio, 9)) {
@@ -196,8 +223,10 @@ public class VentanaCanciones extends JPanel {
                 Aviso.mensaje(this, "Escribe el nombre del anfitrión.");
                 return;
             }
-            biblioteca.agregarContenido(new Podcast(nombre, segundos,
-                    campoAnfitrion.getText().trim(), Integer.parseInt(textoEpisodio)));
+            Podcast podcast = new Podcast(nombre, segundos,
+                    campoAnfitrion.getText().trim(), Integer.parseInt(textoEpisodio));
+            podcast.setCreador(biblioteca.getUsuarioActual().getNombre());
+            biblioteca.agregarContenido(podcast);
         }
         campoTitulo.setText("");
         campoDuracion.setText("");
@@ -226,7 +255,9 @@ public class VentanaCanciones extends JPanel {
 
     private class Listener implements ActionListener {
         public void actionPerformed(ActionEvent e) {
-            if (e.getSource() == botonBuscar || e.getSource() == campoBusqueda) {
+            if (e.getSource() == comboArtista) {
+                actualizarAlbumes();
+            } else if (e.getSource() == botonBuscar || e.getSource() == campoBusqueda) {
                 actualizar(biblioteca.buscarPorTitulo(campoBusqueda.getText()));
             } else if (e.getSource() == botonTodo) {
                 campoBusqueda.setText("");

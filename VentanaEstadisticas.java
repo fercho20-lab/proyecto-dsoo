@@ -26,11 +26,13 @@ public class VentanaEstadisticas extends JPanel {
     private void createContents() {
         add(Estilo.encabezado("Estadísticas", "Resumen de la biblioteca de " + biblioteca.getUsuarioActual()), BorderLayout.NORTH);
 
-        JPanel centro = Estilo.panel(new GridLayout(2, 2, 14, 14));
+        JPanel centro = Estilo.panel(new GridLayout(3, 2, 14, 14));
         centro.add(tarjeta("" + biblioteca.contarCanciones(), "Canciones"));
         centro.add(tarjeta("" + biblioteca.contarPodcasts(), "Podcasts"));
         centro.add(tarjeta("" + biblioteca.contarReproduccionesTotales(), "Reproducciones totales"));
         centro.add(tarjeta("" + biblioteca.getUsuarioActual().getFavoritos().size(), "Tus favoritos"));
+        centro.add(tarjeta("" + biblioteca.contarContenidosDelUsuario("Cancion"), "Canciones subidas por ti"));
+        centro.add(tarjeta("" + biblioteca.contarContenidosDelUsuario("Podcast"), "Podcasts subidos por ti"));
         add(Estilo.margen(centro, 20, 8), BorderLayout.CENTER);
 
         Contenido masReproducido = biblioteca.obtenerMasReproducido();

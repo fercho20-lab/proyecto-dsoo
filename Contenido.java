@@ -3,12 +3,14 @@ public abstract class Contenido implements Reproducible, Favoritable {
     private int duracionSegundos;
     private int reproducciones;
     private boolean favorito;
+    private String creador;
 
     public Contenido(String titulo, int duracionSegundos) {
         this.titulo = titulo;
         this.duracionSegundos = duracionSegundos;
         reproducciones = 0;
         favorito = false;
+        creador = "";
     }
 
     public void reproducir() {
@@ -37,6 +39,14 @@ public abstract class Contenido implements Reproducible, Favoritable {
 
     public int getReproducciones() {
         return reproducciones;
+    }
+
+    public void setCreador(String creador) {
+        this.creador = creador;
+    }
+
+    public String getCreador() {
+        return creador;
     }
 
     public String getDuracionTexto() {

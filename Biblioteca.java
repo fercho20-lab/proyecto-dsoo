@@ -193,6 +193,19 @@ public class Biblioteca {
         return total;
     }
 
+    public int contarContenidosDelUsuario(String tipo) {
+        int total = 0;
+        int i = 0;
+        while (i < contenidos.size()) {
+            Contenido contenido = contenidos.get(i);
+            if (contenido.getCreador().equals(usuarioActual.getNombre()) && contenido.getTipo().equals(tipo)) {
+                total = total + 1;
+            }
+            i = i + 1;
+        }
+        return total;
+    }
+
     public int contarReproduccionesTotales() {
         int total = 0;
         int i = 0;
